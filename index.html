@@ -276,6 +276,8 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%
 .newbadge .nm{font:400 22px var(--title);margin-top:8px}
 @keyframes pop{from{transform:scale(.2) rotate(-40deg)}}
 .zoombar{display:flex;gap:6px;align-items:center}
+.pvbar{position:sticky;top:60px;z-index:19;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 14px;background:var(--brown);border-bottom:2px solid var(--ink);font-size:13px}
+.pvbar b{font:400 16px var(--title)}.pvbar .sp{flex:1}
 .solgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-top:14px;border-top:2px dashed var(--line)}
 .qsol{flex-direction:column;height:auto;padding:8px 4px;gap:0;line-height:1.25}
 .qsol b{font-weight:400;font-size:17px}.qsol span{font-size:15px}.qsol small{font-family:sans-serif;font-size:11px;color:var(--ink2)}
@@ -296,7 +298,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%
 const API_URL = 'https://script.google.com/macros/s/AKfycbyN6xxcvDZK2csGlOWXu-R6mwf8lVAeOVhGW9iHkAwwBf9W_iKSb2Nr6blB-nTA52sy/exec';
 
 const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/';
-const VERSION = 'ver3';
+const VERSION = 'ver4';
 
 /* ---------------- 상태 ---------------- */
 const S = { cfg: null, token: null, ttoken: null, me: null, home: null, offset: 0, timers: [], pdfCache: {} };
@@ -350,7 +352,70 @@ async function api(action, data = {}, opt = {}) {
     throw e;
   } finally { if (!opt.silent) loading(false); }
 }
-const sApi = (a, d = {}, o = {}) => api(a, Object.assign({ token: S.token }, d), o);
+const sApi = (a, d = {}, o = {}) => S.preview ? pvApi(a, d) : api(a, Object.assign({ token: S.token }, d), o);
+
+/* ---------------- 교사용 학생 화면 미리보기 (기록 안 됨, 모든 문제 열림) ---------------- */
+const PV = { subs: {}, qs: [] };
+function pvSets() { return (TD ? TD.sets : []).filter(s => s.active); }
+function pvStats() {
+  const Q = S.cfg.questions, sets = pvSets();
+  let count = 0, correct = 0, perfect = 0, cur = 0, best = 0;
+  sets.forEach(s => {
+    const sub = PV.subs[s.date];
+    if (sub) { count++; correct += sub.score; if (sub.score === Q) perfect++; cur++; best = Math.max(best, cur); } else cur = 0;
+  });
+  return { count, correct, total: count * Q, accuracy: count ? correct / (count * Q) : null, perfect, onTime: count, streak: best, released: sets.length, totalSets: sets.length };
+}
+function pvBadges(st) {
+  return S.cfg.badges.filter(b => st.count >= b.n).map(b => b.id)
+    .concat(S.cfg.special.filter(b => (b.type === 'perfect' ? st.perfect : st.streak) >= b.n).map(b => b.id));
+}
+async function pvApi(action, d) {
+  if (!TD) TD = await tApi('tDashboard', {}, { silent: true });
+  const Q = S.cfg.questions, sets = pvSets();
+  const me = { name: '미리보기', sid: '교사', email: '교사 미리보기 — 기록되지 않아요' };
+  const find = date => sets.find(s => s.date === date);
+  const subOut = (s, sub) => sub ? { answers: sub.answers, marks: sub.marks, score: sub.score, at: sub.at, key: s.answers } : null;
+  switch (action) {
+    case 'home': {
+      const st = pvStats();
+      return { me, stats: st, badges: pvBadges(st), unread: PV.qs.filter(q => !q.read && q.answer).length, closed: false,
+        sets: sets.map(s => { const sub = PV.subs[s.date];
+          return { date: s.date, title: s.title, releaseAt: s.releaseAt, released: true, status: sub ? 'done' : s.hasProblem ? 'open' : 'nofile', score: sub ? sub.score : null, onTime: true }; }) };
+    }
+    case 'getSet': {
+      const s = find(d.date); if (!s) throw new Error('해당 날짜의 문제가 없어요.');
+      const sub = PV.subs[s.date];
+      return { set: { date: s.date, title: s.title, released: true, releaseAt: s.releaseAt, hasProblem: s.hasProblem, hasSolution: s.hasSolution,
+        hasAnswers: s.hasAnswers, closed: false, canSubmit: !sub && s.hasAnswers && s.hasProblem }, submission: subOut(s, sub) };
+    }
+    case 'getFile': return tApi('getFile', { date: d.date, kind: d.kind, teacher: true }, { silent: true });
+    case 'submit': {
+      const s = find(d.date);
+      if (!s || !s.hasAnswers) throw new Error('정답이 등록되지 않았어요. 교사 화면 [문제 관리]에서 정답을 저장하세요.');
+      const before = pvBadges(pvStats());
+      const marks = d.answers.map((a, i) => a === s.answers[i] ? 1 : 0);
+      const k = kst(now());
+      PV.subs[s.date] = { answers: d.answers.slice(), marks, score: marks.reduce((p, c) => p + c, 0), at: k.ymd + ' ' + String(k.h).padStart(2, '0') + ':' + String(k.mi).padStart(2, '0') + ':00' };
+      const st = pvStats();
+      return { submission: subOut(s, PV.subs[s.date]), newBadges: pvBadges(st).filter(id => before.indexOf(id) < 0), stats: st };
+    }
+    case 'myStats': {
+      const st = pvStats();
+      return { me, stats: st, badges: pvBadges(st), history: sets.map(s => { const sub = PV.subs[s.date];
+        return { date: s.date, title: s.title, done: !!sub, score: sub ? sub.score : null, marks: sub ? sub.marks : null, onTime: true }; }) };
+    }
+    case 'ask': {
+      const k = kst(now());
+      const q = { id: 'pv' + Date.now(), at: k.ymd + ' ' + String(k.h).padStart(2, '0') + ':' + String(k.mi).padStart(2, '0') + ':00', date: d.date || '', qno: Number(d.qno) || 0, text: d.text, answer: '', answeredAt: '', read: false };
+      PV.qs.unshift(q); return { question: q };
+    }
+    case 'myQuestions': return { questions: PV.qs };
+    case 'markRead': return {};
+    case 'changePassword': throw new Error('미리보기에서는 쓸 수 없어요.');
+  }
+  throw new Error('미리보기에서 지원하지 않는 기능이에요.');
+}
 const tApi = (a, d = {}, o = {}) => api(a, Object.assign({ token: S.ttoken }, d), Object.assign({ teacher: true }, o));
 
 /* ---------------- UI 도우미 ---------------- */
@@ -512,8 +577,19 @@ async function route() {
   } catch (e) { return renderFatal(e.message); }
   document.title = S.cfg.title;
 
+  const wasPreview = S.preview;
+  S.preview = parts[0] === 'teacher' && parts[1] === 'preview';
+  if (S.preview !== wasPreview) { S.home = null; S.me = null; S.pdfCache = {}; }
   if (parts[0] === 'teacher') {
     if (!S.ttoken) return renderTeacherLogin();
+    if (S.preview) {
+      if (!wasPreview) { try { TD = await tApi('tDashboard'); } catch (e) { return; } }
+      const r = parts.slice(2);
+      if (r[0] === 'set' && r[1]) return renderSet(r[1]);
+      if (r[0] === 'stats') return renderStats();
+      if (r[0] === 'qna') return renderQna();
+      return renderHome();
+    }
     return renderTeacher(parts[1] || 'dash');
   }
   if (!S.token) return renderAuth();
@@ -522,7 +598,10 @@ async function route() {
   if (parts[0] === 'qna') return renderQna();
   return renderHome();
 }
-function go(h) { if (location.hash === '#' + h) route(); else location.hash = h; }
+function go(h) {
+  if (S.preview && h.indexOf('/teacher') !== 0) h = '/teacher/preview' + (h === '/' ? '' : h);
+  if (location.hash === '#' + h) route(); else location.hash = h;
+}
 
 function renderFatal(msg) {
   $('#app').innerHTML = `<div class="auth"><div class="logo"><img src="icon.png" alt=""><h1>4문제 챌린지</h1></div><div class="card"><p style="margin:0 0 12px;font-weight:700">연결할 수 없어요</p><p class="muted small" style="margin:0 0 14px">${esc(msg)}</p><button class="btn block" onclick="location.reload()">다시 시도</button></div></div>`;
@@ -575,9 +654,16 @@ function shell(active, inner) {
     <nav class="topnav">${nav.map(n => `<button data-go="${n[0]}" class="${active === n[0] ? 'on' : ''}">${n[2]}${n[0] === '/qna' && unread ? `<span class="dot">${unread}</span>` : ''}</button>`).join('')}</nav>
     <button class="userchip" id="umenu"><span class="av">${esc((me.name || '?').slice(-2))}</span><span>${esc(me.name)}</span></button>
   </header>
+  ${S.preview ? `<div class="pvbar"><b>👀 학생 화면 미리보기</b><span>모든 문제가 열려 있고, 제출·질문은 기록되지 않아요.</span><span class="sp"></span><button class="btn line sm" id="pvReset">제출 초기화</button><button class="btn sm" id="pvExit">교사 화면으로</button></div>` : ''}
   <main class="main">${inner}<footer><span class="mk">© 2026 <b>HOHOHOON T</b>. All rights reserved.</span><span class="vr">${VERSION}</span></footer></main>
   <nav class="bottomnav">${nav.map(n => `<button data-go="${n[0]}" class="${active === n[0] ? 'on' : ''}"><span class="ic">${n[1]}</span>${n[2]}${n[0] === '/qna' && unread ? `<span class="dot">${unread}</span>` : ''}</button>`).join('')}</nav>`;
   $$('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  if (S.preview) {
+    $('#pvExit').onclick = () => go('/teacher/sets');
+    $('#pvReset').onclick = () => { PV.subs = {}; PV.qs = []; S.home = null; toast('미리보기 제출 기록을 지웠어요.'); route(); };
+    $('#umenu').onclick = () => go('/teacher/sets');
+    return;
+  }
   $('#umenu').onclick = () => {
     const m = modal(esc(me.name) + ' (' + esc(me.sid || '') + ')', `<p class="muted small" style="margin:-6px 0 14px">${esc(me.email || '')}</p>
       <button class="btn line block" data-pw>🔑 비밀번호 바꾸기</button><button class="btn ghost block mt" data-out>로그아웃</button>`);
@@ -605,7 +691,7 @@ async function renderHome() {
   S.home = d; S.me = d.me;
   const t = now(), today = todayKST();
   const sets = d.sets;
-  const openNew = sets.filter(s => s.status === 'open').sort((a, b) => b.date < a.date ? -1 : 1)[0];
+  const openNew = S.preview ? sets.find(s => s.status === 'open') : sets.filter(s => s.status === 'open').sort((a, b) => b.date < a.date ? -1 : 1)[0];
   const next = sets.find(s => s.status === 'locked');
   const st = d.stats;
 
@@ -809,7 +895,7 @@ function askModal(date, title, fixedQ) {
   $('form', m.el).onsubmit = async e => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
     if (date) f.date = date;
-    try { await sApi('ask', f); m.close(); toast('질문을 보냈어요. 답변이 오면 알려줄게요!'); if (location.hash === '#/qna') renderQna(); }
+    try { await sApi('ask', f); m.close(); toast(S.preview ? '미리보기라서 실제로 보내지지는 않았어요. (학생은 이렇게 보내요)' : '질문을 보냈어요. 답변이 오면 알려줄게요!'); if (location.hash === '#/qna') renderQna(); }
     catch (ex) { $('.err', m.el).textContent = ex.message; }
   };
 }
@@ -877,10 +963,11 @@ function tShell(active, inner, unanswered) {
   const tabs = [['dash', '📊', '현황'], ['qs', '💬', '질문함'], ['sets', '📚', '문제 관리'], ['badges', '🎴', '포상'], ['students', '👥', '학생']];
   $('#app').innerHTML = `<header class="topbar teacher"><div class="brand" onclick="go('/teacher')"><img src="icon.png" alt=""><div>교사 페이지<small>${esc(S.cfg.title)}</small></div></div><div class="sp"></div>
     <nav class="topnav">${tabs.map(t => `<button data-t="${t[0]}" class="${active === t[0] ? 'on' : ''}">${t[2]}${t[0] === 'qs' && unanswered ? `<span class="dot">${unanswered}</span>` : ''}</button>`).join('')}</nav>
-    <button class="userchip" id="tout" style="padding:6px 12px">로그아웃</button></header>
+    <button class="userchip" id="tpv" style="padding:6px 12px">👀 학생 화면</button><button class="userchip" id="tout" style="padding:6px 12px">로그아웃</button></header>
     <main class="main">${inner}<footer><span class="mk">© 2026 <b>HOHOHOON T</b>. All rights reserved.</span><span class="vr">${VERSION}</span></footer></main>
     <nav class="bottomnav">${tabs.map(t => `<button data-t="${t[0]}" class="${active === t[0] ? 'on' : ''}"><span class="ic">${t[1]}</span>${t[2]}${t[0] === 'qs' && unanswered ? `<span class="dot">${unanswered}</span>` : ''}</button>`).join('')}</nav>`;
   $$('[data-t]').forEach(b => b.onclick = () => go('/teacher/' + b.dataset.t));
+  $('#tpv').onclick = () => go('/teacher/preview');
   $('#tout').onclick = () => { S.ttoken = null; store.del('c4_ttoken', true); go('/teacher'); };
 }
 let TD = null;
@@ -1005,7 +1092,7 @@ function tSets() {
           <b style="display:block;margin:12px 0 8px">정답</b>
           ${Array.from({ length: Q }, (_, i) => `<div class="keyrow"><span class="no">${i + 1}번</span>${Array.from({ length: C }, (_, c) => `<button class="ch ${s.answers[i] === c + 1 ? 'on' : ''}" data-kq="${i}" data-kc="${c + 1}">${c + 1}</button>`).join('')}</div>`).join('')}
           ${s.participants ? `<p class="small" style="color:var(--red);margin:4px 0">⚠️ 이미 ${s.participants}명이 제출했어요. 정답을 바꿔도 지난 채점 결과는 바뀌지 않아요.</p>` : ''}
-          <div class="row" style="margin-top:12px"><label class="switch"><input type="checkbox" data-active ${s.active ? 'checked' : ''}> 학생에게 보이기</label><span style="flex:1"></span><button class="btn" data-save>저장</button></div>
+          <div class="row" style="margin-top:12px"><label class="switch"><input type="checkbox" data-active ${s.active ? 'checked' : ''}> 학생에게 보이기</label><span style="flex:1"></span><button class="btn line" data-pv>👀 학생 화면으로 보기</button><button class="btn" data-save>저장</button></div>
           ${ready ? '' : '<p class="small muted" style="margin:8px 0 0">문제 PDF와 정답이 모두 있어야 학생이 제출할 수 있어요.</p>'}
         </div>` : ''}</div>`;
       }).join('')}`, d.unanswered);
@@ -1033,6 +1120,7 @@ function tSets() {
           toast('저장했어요.'); TD = await tApi('tDashboard'); tSetsRefresh();
         } catch (e) { toast(e.message); }
       };
+      $('[data-pv]', card).onclick = () => { if (!s.active) { toast('숨김 상태인 날짜는 학생 화면에 나오지 않아요.'); return; } go('/teacher/preview/set/' + date); };
       $$('[data-view]', card).forEach(b => b.onclick = () => openPdfModal(mdw(date) + (b.dataset.view === 'solution' ? ' 풀이' : ' 문제'), () => getPdf(date, b.dataset.view, true)));
       $$('[data-rm]', card).forEach(b => b.onclick = async () => {
         if (!await confirmBox(mdw(date) + ' ' + (b.dataset.rm === 'solution' ? '풀이' : '문제') + ' PDF를 삭제할까요?', '삭제')) return;
