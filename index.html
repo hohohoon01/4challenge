@@ -276,6 +276,12 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%
 .newbadge .nm{font:400 22px var(--title);margin-top:8px}
 @keyframes pop{from{transform:scale(.2) rotate(-40deg)}}
 .zoombar{display:flex;gap:6px;align-items:center}
+.solgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-top:14px;border-top:2px dashed var(--line)}
+.qsol{flex-direction:column;height:auto;padding:8px 4px;gap:0;line-height:1.25}
+.qsol b{font-weight:400;font-size:17px}.qsol span{font-size:15px}.qsol small{font-family:sans-serif;font-size:11px;color:var(--ink2)}
+.qtabs{display:flex;gap:6px;margin-bottom:10px}
+.qtabs button{flex:1;height:40px;border:2px solid var(--line);border-radius:12px;background:var(--card);font:400 15px var(--title)}
+.qtabs button.on{background:var(--mint);border-color:var(--ink);box-shadow:var(--shadow)}
 </style>
 </head>
 <body>
@@ -290,7 +296,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%
 const API_URL = 'https://script.google.com/macros/s/AKfycbyN6xxcvDZK2csGlOWXu-R6mwf8lVAeOVhGW9iHkAwwBf9W_iKSb2Nr6blB-nTA52sy/exec';
 
 const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/';
-const VERSION = 'ver2';
+const VERSION = 'ver3';
 
 /* ---------------- 상태 ---------------- */
 const S = { cfg: null, token: null, ttoken: null, me: null, home: null, offset: 0, timers: [], pdfCache: {} };
@@ -433,14 +439,18 @@ async function getPdf(date, kind, teacher) {
   }
   return S.pdfCache[k];
 }
-async function renderPdf(box, file, zoom = 1) {
+async function renderPdf(box, file, zoom = 1, onlyPage = 0) {
   const scroller = $('.pdfscroll', box) || box;
-  scroller.innerHTML = '';
   const lib = await loadPdfjs();
   const doc = await lib.getDocument({ data: b64bytes(file.data) }).promise;
+  scroller.innerHTML = '';
   const W = Math.max(260, scroller.clientWidth - 16);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  for (let i = 1; i <= doc.numPages; i++) {
+  // 풀이 PDF가 문항 수만큼 쪽이 있으면 그 문항 쪽만, 아니면 전체
+  const perQ = onlyPage && doc.numPages >= S.cfg.questions;
+  box.dataset.perq = perQ ? '1' : '';
+  const pages = perQ ? [onlyPage] : Array.from({ length: doc.numPages }, (_, i) => i + 1);
+  for (const i of pages) {
     const page = await doc.getPage(i);
     const v1 = page.getViewport({ scale: 1 });
     const scale = (W / v1.width) * zoom;
@@ -712,10 +722,10 @@ async function renderSet(date) {
           <div class="cardtitle" style="margin-bottom:10px">✏️ 답안 ${sub ? '' : '<span class="small muted" style="font-family:sans-serif">— 번호를 눌러 고르세요</span>'}</div>
           <div class="omr">${omr}</div>
           ${!sub && s.canSubmit ? `<button class="btn coral block mt" id="submitBtn" disabled>제출하고 채점하기</button><p class="small muted" style="text-align:center;margin:8px 0 0">한 번 제출하면 바꿀 수 없어요.</p>` : ''}
-          <div class="row mt">
-            <button class="btn ghost" style="flex:1" id="solBtn" ${canSol ? '' : 'disabled'}>💡 풀이보기</button>
-            <button class="btn line" style="flex:1" id="askBtn">🙋 질문하기</button></div>
-          ${!canSol ? `<p class="small muted" style="text-align:center;margin:8px 0 0">${s.hasSolution || !sub ? '풀이는 답을 제출하면 열려요.' : '풀이가 아직 올라오지 않았어요.'}</p>` : ''}
+          ${canSol ? `<div class="solgrid mt"><div class="cardtitle" style="grid-column:1/-1">💡 문항별 풀이 <span class="small muted" style="font-family:sans-serif">— 풀이 창에서 바로 질문할 수 있어요</span></div>
+            ${Array.from({ length: Q }, (_, i) => `<button class="btn line qsol" data-sol="${i + 1}"><b>${i + 1}번</b>${sub ? `<span>${sub.marks[i] ? '⭕' : '❌'}</span>` : ''}<small>풀이 보기</small></button>`).join('')}</div>`
+          : (sub || s.closed) ? `<div class="card notice mt" style="text-align:center">풀이가 아직 올라오지 않았어요.<br><button class="btn line sm mt" id="askBtn">🙋 선생님께 질문하기</button></div>`
+          : `<p class="small muted" style="text-align:center;margin:12px 0 0">제출하면 <b>문항별 풀이</b>와 <b>질문하기</b>가 열려요.</p>`}
         </div>
       </div>
     </div>`);
@@ -724,8 +734,8 @@ async function renderSet(date) {
   if (s.hasProblem) mountPdf($('#pbox'), loader).catch(() => {});
   $('[data-big]') && ($('[data-big]').onclick = () => openPdfModal(esc(s.title) + ' 문제', loader));
   $('[data-dl]') && ($('[data-dl]').onclick = async () => { try { downloadFile(await loader()); } catch (e) { toast(e.message); } });
-  $('#solBtn').onclick = () => openPdfModal('💡 ' + esc(s.title) + ' 풀이', () => getPdf(date, 'solution'));
-  $('#askBtn').onclick = () => askModal(date, s.title);
+  $$('[data-sol]').forEach(b => b.onclick = () => openSolution(date, s.title, +b.dataset.sol, sub));
+  $('#askBtn') && ($('#askBtn').onclick = () => askModal(date, s.title));
 
   if (!sub && s.canSubmit) {
     const pick = new Array(Q).fill(0);
@@ -754,14 +764,46 @@ function showNewBadges(ids) {
   modal('새 딱지 획득!', `<div class="newbadge">${bs.map(b => `<div style="display:inline-block;margin:0 8px">${ddakji(b.color, badgeLabel(b))}<div class="nm">${esc(b.name)}</div><div class="small muted">${esc(b.desc)}</div></div>`).join('')}</div><button class="btn block mt" onclick="this.closest('.modal').remove()">좋아요!</button>`);
 }
 
+/* ================= 학생: 문항별 풀이 ================= */
+function openSolution(date, title, startQ, sub) {
+  const Q = S.cfg.questions;
+  let q = startQ, zoom = 1;
+  const m = modal('💡 ' + esc(title) + ' 풀이', `<div class="qtabs">${Array.from({ length: Q }, (_, i) => `<button data-q="${i + 1}">${i + 1}번${sub ? (sub.marks[i] ? ' ⭕' : ' ❌') : ''}</button>`).join('')}</div>
+    <div class="pdfbox" style="min-height:36vh"><div class="pdfscroll" style="max-height:60vh"></div><div class="msg">풀이 불러오는 중…</div></div>
+    <button class="btn block mt" data-ask>🙋 ${q}번 문제 질문하기</button>
+    <div class="row mt" style="justify-content:space-between"><button class="btn line sm" data-prev>‹ 이전 문제</button>
+      <div class="zoombar"><button class="btn line sm" data-z="-">－</button><button class="btn line sm" data-z="+">＋</button></div>
+      <button class="btn line sm" data-next>다음 문제 ›</button></div>
+    <div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost sm" data-dl>⬇ 풀이 PDF 전체 받기</button></div>`, { wide: true });
+  const box = $('.pdfbox', m.el);
+  const show = async () => {
+    $$('.qtabs button', m.el).forEach(b => b.classList.toggle('on', +b.dataset.q === q));
+    $('[data-ask]', m.el).textContent = '🙋 ' + q + '번 문제 질문하기';
+    $('[data-prev]', m.el).disabled = q <= 1; $('[data-next]', m.el).disabled = q >= Q;
+    try {
+      const f = await getPdf(date, 'solution');
+      await renderPdf(box, f, zoom, q);
+      const msg = $('.msg', box); msg && msg.remove();
+      if (!box.dataset.perq) $$('.qtabs button', m.el).forEach(b => b.classList.add('all'));
+    } catch (e) { const msg = $('.msg', box); if (msg) msg.textContent = e.message || '풀이를 불러오지 못했어요.'; }
+  };
+  $$('.qtabs button', m.el).forEach(b => b.onclick = () => { q = +b.dataset.q; show(); });
+  $('[data-prev]', m.el).onclick = () => { if (q > 1) { q--; show(); } };
+  $('[data-next]', m.el).onclick = () => { if (q < Q) { q++; show(); } };
+  $$('[data-z]', m.el).forEach(b => b.onclick = () => { zoom = Math.max(.7, Math.min(3, zoom + (b.dataset.z === '+' ? .25 : -.25))); show(); });
+  $('[data-ask]', m.el).onclick = () => askModal(date, title, q);
+  $('[data-dl]', m.el).onclick = async () => { try { downloadFile(await getPdf(date, 'solution')); } catch (e) { toast(e.message); } };
+  show();
+}
+
 /* ================= 학생: 질문 ================= */
-function askModal(date, title) {
+function askModal(date, title, fixedQ) {
   const Q = S.cfg.questions;
   const released = S.home ? S.home.sets.filter(s => s.released) : [];
   const m = modal('🙋 선생님께 질문하기', `<form>
-    ${date ? `<p class="small muted" style="margin:-6px 0 12px">${esc(title)} 문제에 대한 질문</p>` :
+    ${date ? `<p class="small muted" style="margin:-6px 0 12px">${esc(title)}${fixedQ ? ` <b style="color:var(--ink)">${fixedQ}번</b>` : ''} 문제에 대한 질문</p>` :
       `<label class="field"><span>어느 날 문제인가요?</span><select name="date"><option value="">문제와 상관없는 질문</option>${released.map(s => `<option value="${s.date}">${esc(s.title)}</option>`).join('')}</select></label>`}
-    <label class="field"><span>문항</span><select name="qno"><option value="0">전체 / 기타</option>${Array.from({ length: Q }, (_, i) => `<option value="${i + 1}">${i + 1}번</option>`).join('')}</select></label>
+    ${fixedQ ? `<input type="hidden" name="qno" value="${fixedQ}">` : `<label class="field"><span>문항</span><select name="qno"><option value="0">전체 / 기타</option>${Array.from({ length: Q }, (_, i) => `<option value="${i + 1}">${i + 1}번</option>`).join('')}</select></label>`}
     <label class="field"><span>질문 내용</span><textarea name="text" maxlength="1000" required placeholder="어떤 부분이 궁금한지 자세히 적어 주세요."></textarea></label>
     <div class="err"></div><button class="btn block">보내기</button><p class="small muted" style="text-align:center;margin:8px 0 0">답변이 오면 [질문] 탭에 빨간 숫자가 떠요.</p></form>`);
   $('form', m.el).onsubmit = async e => {
@@ -959,6 +1001,7 @@ function tSets() {
             <label class="btn ghost sm">${s.hasProblem ? '교체' : '올리기'}<input type="file" accept="application/pdf,.pdf" data-up="problem" hidden></label>${s.hasProblem ? `<button class="btn line sm" data-rm="problem">삭제</button>` : ''}</div>
           <div class="filebox"><b>풀이 PDF</b>${s.hasSolution ? `<button class="btn line sm" data-view="solution">미리보기</button>` : '<span class="small muted">없음</span>'}<span style="flex:1"></span>
             <label class="btn ghost sm">${s.hasSolution ? '교체' : '올리기'}<input type="file" accept="application/pdf,.pdf" data-up="solution" hidden></label>${s.hasSolution ? `<button class="btn line sm" data-rm="solution">삭제</button>` : ''}</div>
+          <p class="small muted" style="margin:2px 2px 6px">💡 풀이 PDF를 <b>1쪽=1번, 2쪽=2번…</b> 순서로 만들면 학생이 문항별로 따로 볼 수 있어요.</p>
           <b style="display:block;margin:12px 0 8px">정답</b>
           ${Array.from({ length: Q }, (_, i) => `<div class="keyrow"><span class="no">${i + 1}번</span>${Array.from({ length: C }, (_, c) => `<button class="ch ${s.answers[i] === c + 1 ? 'on' : ''}" data-kq="${i}" data-kc="${c + 1}">${c + 1}</button>`).join('')}</div>`).join('')}
           ${s.participants ? `<p class="small" style="color:var(--red);margin:4px 0">⚠️ 이미 ${s.participants}명이 제출했어요. 정답을 바꿔도 지난 채점 결과는 바뀌지 않아요.</p>` : ''}
