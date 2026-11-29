@@ -3,18 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FFF6E5">
+<meta name="theme-color" content="#F1F9FD">
 <title>4문제 챌린지</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='6' fill='%23F7CE5B' stroke='%236A4B3A' stroke-width='3'/%3E%3Cpath d='M4 4L32 32L60 4Z' fill='%23FF9FB2'/%3E%3Cpath d='M4 60L32 32L60 60Z' fill='%23FF9FB2'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="4문제 챌린지">
+<meta property="og:title" content="4문제 챌린지">
+<meta property="og:description" content="중3 물리 심화 복습 · 통합과학 예습 — 12월 평일 매일 4문제">
+<meta property="og:image" content="https://hohohoon01.github.io/4challenge/icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#FFF6E5; --card:#FFFFFF; --ink:#6A4B3A; --ink2:#A38B7B; --line:#E9D6C2;
-  --pink:#FFCFD8; --pink2:#FF9FB2; --blue:#C9E7F7; --blue2:#8CC8EA;
-  --yellow:#FFEDB0; --yellow2:#F7CE5B; --mint:#D3EFD9; --mint2:#86CF9C; --wood:#F3DFC6; --red:#C2566B;
-  --sub:var(--ink2); --mute:#C9B6A5; --ind:var(--blue2); --yel:var(--yellow2); --coral:var(--pink2);
-  --s4:#86CF9C; --s3:#BDE6C8; --s2:#FFE08A; --s1:#FFC9A3; --s0:#FFB3C1;
+  /* 스카이블루 · 민트 · 브라운 */
+  --bg:#F1F9FD; --card:#FFFFFF; --ink:#5E4535; --ink2:#9A8475; --line:#DCCBBA;
+  --sky:#CBEAFA; --sky2:#7CC6EC; --mint:#D3F2E3; --mint2:#72CFA5; --brown:#EBDCCB; --brown2:#B98F6E;
+  --pink:var(--sky); --pink2:var(--sky2); --blue:var(--sky); --blue2:var(--sky2);
+  --yellow:var(--mint); --yellow2:var(--mint2); --wood:var(--brown); --red:#B4573E;
+  --sub:var(--ink2); --mute:#C3B3A5; --ind:var(--sky2); --yel:var(--mint2); --coral:var(--sky2);
+  --s4:#72CFA5; --s3:#BFEBD6; --s2:#CBEAFA; --s1:#EBDCCB; --s0:#F2C4B6;
   --r:18px; --shadow:0 3px 0 var(--line); --sh:var(--shadow);
   --title:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --safe-b:env(safe-area-inset-bottom,0px);
@@ -22,7 +30,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;
-  background-image:radial-gradient(var(--yellow) 2px,transparent 2.5px),radial-gradient(var(--pink) 2px,transparent 2.5px);
+  background-image:radial-gradient(var(--sky) 2px,transparent 2.5px),radial-gradient(var(--mint) 2px,transparent 2.5px);
   background-size:64px 64px;background-position:0 0,32px 32px}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
@@ -31,11 +39,11 @@ a{color:var(--ink)}
 .jua{font-family:var(--title);font-weight:400}
 
 /* ---------- 상단 ---------- */
-.topbar{position:sticky;top:0;z-index:20;background:rgba(255,246,229,.94);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:2px dashed var(--line);padding:0 14px;height:60px;display:flex;align-items:center;gap:10px}
-.topbar.teacher{background:rgba(201,231,247,.94)}
+.topbar{position:sticky;top:0;z-index:20;background:rgba(241,249,253,.94);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:2px dashed var(--line);padding:0 14px;height:60px;display:flex;align-items:center;gap:10px}
+.topbar.teacher{background:rgba(211,242,227,.95)}
 .brand{display:flex;align-items:center;gap:8px;font:400 21px/1.1 var(--title);cursor:pointer;white-space:nowrap}
 .brand small{display:block;font:12px/1.2 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink2);margin-top:2px}
-.brand svg{filter:drop-shadow(0 2px 0 var(--line))}
+.brand img{width:36px;height:36px;border-radius:10px;border:2px solid var(--ink);display:block}
 @media(max-width:400px){.brand{font-size:19px}.brand small{display:none}}
 .topbar .sp{flex:1}
 .topnav{display:none;gap:6px}
@@ -45,7 +53,7 @@ a{color:var(--ink)}
 .userchip:active{transform:translateY(2px);box-shadow:none}
 .userchip .av{width:28px;height:28px;border-radius:50%;background:var(--pink);display:grid;place-items:center;font-size:12px}
 .main{max-width:1000px;margin:0 auto;padding:16px 14px calc(100px + var(--safe-b))}
-.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(255,246,229,.96);border-top:2px dashed var(--line);display:flex;padding:6px 8px calc(6px + var(--safe-b));gap:6px}
+.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(241,249,253,.96);border-top:2px dashed var(--line);display:flex;padding:6px 8px calc(6px + var(--safe-b));gap:6px}
 .bottomnav button{flex:1;padding:5px 0 6px;display:flex;flex-direction:column;align-items:center;gap:1px;font:400 13px var(--title);color:var(--ink2);position:relative;border-radius:14px;border:2px solid transparent}
 .bottomnav button .ic{font-size:21px;line-height:1.1}
 .bottomnav button.on{color:var(--ink);background:var(--yellow);border-color:var(--ink)}
@@ -89,7 +97,7 @@ h2.sec .r{margin-left:auto;font:13px "Apple SD Gothic Neo","Malgun Gothic",sans-
 .auth{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 16px}
 .auth .logo{display:flex;align-items:center;gap:10px;margin-bottom:4px}
 .auth .logo h1{margin:0;font:400 34px/1.1 var(--title)}
-.auth .logo svg{filter:drop-shadow(0 3px 0 var(--line))}
+.auth .logo img{width:76px;height:76px;border-radius:20px;border:3px solid var(--ink);box-shadow:0 4px 0 var(--line);display:block}
 .auth .tag{color:var(--ink2);margin:0 0 18px;text-align:center}
 .auth .tag b{font:400 17px var(--title);color:var(--ink)}
 .auth .card{width:100%;max-width:400px;padding:20px;border:3px solid var(--ink);border-radius:26px;box-shadow:0 5px 0 var(--line)}
@@ -206,7 +214,7 @@ h2.sec .r{margin-left:auto;font:13px "Apple SD Gothic Neo","Malgun Gothic",sans-
 table.mx{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%}
 .mx th,.mx td{padding:7px 6px;text-align:center;border-bottom:1.5px dashed var(--line);white-space:nowrap}
 .mx thead th{position:sticky;top:0;background:var(--yellow);z-index:2;font:400 13px/1.2 var(--title);cursor:pointer;border-bottom:2px solid var(--ink)}
-.mx thead th.unrel{color:var(--ink2);background:#FFF3CF}
+.mx thead th.unrel{color:var(--ink2);background:#E6F5EE}
 .mx .nm{position:sticky;left:0;background:var(--card);z-index:1;text-align:left;font:400 15px var(--title);padding-left:12px;min-width:110px;cursor:pointer}
 .mx thead .nm{z-index:3;background:var(--yellow)}
 .mx .nm small{display:block;font:11px "Apple SD Gothic Neo",sans-serif;color:var(--ink2)}
@@ -257,7 +265,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%
 @media(min-width:620px){.modal{align-items:center}.modal .sheet{border-radius:26px;border-bottom:3px solid var(--ink)}}
 @keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(30px)}}
 .toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 18px;border-radius:999px;z-index:70;font-size:14px;max-width:90vw;text-align:center;animation:fade .2s}
-.loading{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(255,246,229,.5)}
+.loading{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(241,249,253,.5)}
 .spin{width:44px;height:44px;border-radius:50%;border:5px solid var(--pink);border-top-color:var(--ink);animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:80;overflow:hidden}
@@ -282,7 +290,7 @@ table.mx{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%
 const API_URL = 'https://script.google.com/macros/s/AKfycbyN6xxcvDZK2csGlOWXu-R6mwf8lVAeOVhGW9iHkAwwBf9W_iKSb2Nr6blB-nTA52sy/exec';
 
 const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/';
-const VERSION = 'ver1';
+const VERSION = 'ver2';
 
 /* ---------------- 상태 ---------------- */
 const S = { cfg: null, token: null, ttoken: null, me: null, home: null, offset: 0, timers: [], pdfCache: {} };
@@ -371,7 +379,7 @@ function confirmBox(msg, okText = '확인') {
 }
 function confetti() {
   const box = document.createElement('div'); box.className = 'confetti';
-  const colors = ['#F7CE5B', '#FF9FB2', '#8CC8EA', '#86CF9C', '#C9B2F2'];
+  const colors = ['#7CC6EC', '#72CFA5', '#B98F6E', '#CBEAFA', '#D3F2E3'];
   for (let i = 0; i < 70; i++) {
     const c = document.createElement('i');
     c.style.left = Math.random() * 100 + 'vw'; c.style.background = colors[i % colors.length];
@@ -397,9 +405,11 @@ function ddakji(color, label) {
   <rect x="5" y="5" width="54" height="54" rx="5" fill="none" stroke="#6A4B3A" stroke-width="3"/>
   ${label ? `<circle cx="32" cy="32" r="12" fill="#fff" stroke="#6A4B3A" stroke-width="2"/><text x="32" y="37" text-anchor="middle" font-size="13" fill="#6A4B3A" font-family="Jua,sans-serif">${label}</text>` : ''}</svg>`;
 }
+const BADGE_COLORS = { p1: '#9ED5F2', p5: '#C99A72', p10: '#BFC8D2', p15: '#E9C35A', p20: '#4FB0E3', perfect3: '#5FC496', streak5: '#E89A5B' };
 function allBadges() {
   return S.cfg.badges.map(b => Object.assign({ label: b.n, desc: b.n + '회 참여' }, b))
-    .concat(S.cfg.special.map(b => Object.assign({ label: b.type === 'perfect' ? '★' : '🔥' }, b)));
+    .concat(S.cfg.special.map(b => Object.assign({ label: b.type === 'perfect' ? '★' : '🔥' }, b)))
+    .map(b => Object.assign({}, b, BADGE_COLORS[b.id] ? { color: BADGE_COLORS[b.id] } : {}));
 }
 function badgeDef(id) { return allBadges().find(b => b.id === id); }
 function badgeLabel(b) { return b.label; }
@@ -505,14 +515,14 @@ async function route() {
 function go(h) { if (location.hash === '#' + h) route(); else location.hash = h; }
 
 function renderFatal(msg) {
-  $('#app').innerHTML = `<div class="auth"><div class="logo">${ddakji('#F7CE5B')}<h1>4문제 챌린지</h1></div><div class="card"><p style="margin:0 0 12px;font-weight:700">연결할 수 없어요</p><p class="muted small" style="margin:0 0 14px">${esc(msg)}</p><button class="btn block" onclick="location.reload()">다시 시도</button></div></div>`;
+  $('#app').innerHTML = `<div class="auth"><div class="logo"><img src="icon.png" alt=""><h1>4문제 챌린지</h1></div><div class="card"><p style="margin:0 0 12px;font-weight:700">연결할 수 없어요</p><p class="muted small" style="margin:0 0 14px">${esc(msg)}</p><button class="btn block" onclick="location.reload()">다시 시도</button></div></div>`;
 }
 
 /* ================= 학생: 로그인 / 회원가입 ================= */
 function renderAuth(tab = 'login') {
   const c = S.cfg;
   $('#app').innerHTML = `<div class="auth">
-    <div class="logo"><span style="width:52px;height:52px;display:block">${ddakji('#F7CE5B', '4')}</span><h1>${esc(c.title)}</h1></div>
+    <div class="logo"><img src="icon.png" alt=""><h1>${esc(c.title)}</h1></div>
     <p class="tag"><b>${esc(c.subtitle)}</b><br><span class="small">${mdw(c.startDate)} ~ ${mdw(c.endDate)} · 평일 매일 ${c.questions}문제 · 전날 밤 ${c.releaseHour > 12 ? c.releaseHour - 12 : c.releaseHour}시 공개</span></p>
     <div class="card">
       <div class="tabs"><button data-t="login" class="${tab === 'login' ? 'on' : ''}">로그인</button><button data-t="signup" class="${tab === 'signup' ? 'on' : ''}">처음이에요 (가입)</button></div>
@@ -550,7 +560,7 @@ function shell(active, inner) {
   const me = S.me || (S.home && S.home.me) || { name: '' };
   const nav = [['/', '🗓️', '챌린지'], ['/stats', '🏅', '내 기록'], ['/qna', '💬', '질문']];
   $('#app').innerHTML = `
-  <header class="topbar"><div class="brand" data-go="/">${'<span style="width:30px;height:30px;display:block">' + ddakji('#F7CE5B', '4') + '</span>'}<div>${esc(S.cfg.title)}<small>${esc(S.cfg.subtitle)}</small></div></div>
+  <header class="topbar"><div class="brand" data-go="/"><img src="icon.png" alt=""><div>${esc(S.cfg.title)}<small>${esc(S.cfg.subtitle)}</small></div></div>
     <div class="sp"></div>
     <nav class="topnav">${nav.map(n => `<button data-go="${n[0]}" class="${active === n[0] ? 'on' : ''}">${n[2]}${n[0] === '/qna' && unread ? `<span class="dot">${unread}</span>` : ''}</button>`).join('')}</nav>
     <button class="userchip" id="umenu"><span class="av">${esc((me.name || '?').slice(-2))}</span><span>${esc(me.name)}</span></button>
@@ -606,7 +616,7 @@ async function renderHome() {
   }
 
   const heroColor = d.closed ? 'mint' : openNew ? '' : next ? 'blue' : 'mint';
-  hero = hero.replace('<div class="hero">', `<div class="hero ${heroColor}"><span class="deco">${ddakji(openNew ? '#FF9FB2' : '#F7CE5B', '4')}</span>`);
+  hero = hero.replace('<div class="hero">', `<div class="hero ${heroColor}"><span class="deco">${ddakji(openNew ? '#72CFA5' : '#7CC6EC', '4')}</span>`);
   // 캘린더: 시작 주 월요일 ~ 마지막 주 금요일
   const setMap = {}; sets.forEach(s => setMap[s.date] = s);
   const cells = [];
@@ -809,7 +819,7 @@ async function renderStats() {
 
 /* ================= 교사 ================= */
 function renderTeacherLogin() {
-  $('#app').innerHTML = `<div class="auth"><div class="logo"><span style="width:52px;height:52px;display:block">${ddakji('#8CC8EA', 'T')}</span><h1>교사 페이지</h1></div>
+  $('#app').innerHTML = `<div class="auth"><div class="logo"><img src="icon.png" alt=""><h1>교사 페이지</h1></div>
     <p class="tag">${esc(S.cfg.title)} 관리</p>
     <div class="card"><form id="tf"><label class="field"><span>교사 비밀번호</span><input name="password" type="password" autocomplete="current-password" required></label>
     <div class="err" id="terr"></div><button class="btn block">들어가기</button></form>
@@ -823,7 +833,7 @@ function renderTeacherLogin() {
 }
 function tShell(active, inner, unanswered) {
   const tabs = [['dash', '📊', '현황'], ['qs', '💬', '질문함'], ['sets', '📚', '문제 관리'], ['badges', '🎴', '포상'], ['students', '👥', '학생']];
-  $('#app').innerHTML = `<header class="topbar teacher"><div class="brand" onclick="go('/teacher')"><span style="width:30px;height:30px;display:block">${ddakji('#8CC8EA', 'T')}</span><div>교사 페이지<small>${esc(S.cfg.title)}</small></div></div><div class="sp"></div>
+  $('#app').innerHTML = `<header class="topbar teacher"><div class="brand" onclick="go('/teacher')"><img src="icon.png" alt=""><div>교사 페이지<small>${esc(S.cfg.title)}</small></div></div><div class="sp"></div>
     <nav class="topnav">${tabs.map(t => `<button data-t="${t[0]}" class="${active === t[0] ? 'on' : ''}">${t[2]}${t[0] === 'qs' && unanswered ? `<span class="dot">${unanswered}</span>` : ''}</button>`).join('')}</nav>
     <button class="userchip" id="tout" style="padding:6px 12px">로그아웃</button></header>
     <main class="main">${inner}<footer><span class="mk">© 2026 <b>HOHOHOON T</b>. All rights reserved.</span><span class="vr">${VERSION}</span></footer></main>
